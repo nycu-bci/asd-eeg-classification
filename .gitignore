@@ -1,0 +1,48 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# Python packaging
+*.egg-info/
+build/
+dist/
+
+# Local environments
+env/
+venv/
+.venv/
+.env
+.env.*
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+logs/
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+*.h5
+
+# Generated experiment outputs
+output/
+analysis_output/
+
+# Generated arrays and large intermediate data
+*.npy
+*.npz
+*.mat
+
+# Local trial mapping/data file
+Phase_Datasets_Bandpass_14_Author_Epoch_Matched_Trial_Mapping.xlsx
