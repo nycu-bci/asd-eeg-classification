@@ -1,115 +1,261 @@
-# Schizo-EEG 
-This repository provides the repetition code for the paper:
-**"Enhancing EEG-Based Schizophrenia Diagnosis with Explainable Multi-Branch Deep Learning"**
-by Yu-Hsin Chang, Yih-Ning Huang, Jing-Lun Chou, Huang-Chi Lin, and Chun-Shu Wei, published in the *IEEE Journal of Biomedical and Health Informatics*, 2025.
-📄 [IEEE Paper Link](https://ieeexplore.ieee.org/document/11098900)
-📎 The supplementary material can be found in the file: [Supplementary Material](./Chang_et_al_Supplementary_Material.pdf)
+# ASD EEG Classification Framework
 
-If you use this code or dataset in your work, please cite our paper:
+This repository provides a deep-learning framework for task-dependent
+EEG-based Autism Spectrum Disorder (ASD) classification using the Move4AS
+dataset.
 
-```bibtex
-@ARTICLE{11098900,
-  author={Chang, Yu-Hsin and Huang, Yih-Ning and Chou, Jing-Lun and Lin, Huang-Chi and Wei, Chun-Shu},
-  journal={IEEE Journal of Biomedical and Health Informatics}, 
-  title={Enhancing EEG-Based Schizophrenia Diagnosis with Explainable Multi-Branch Deep Learning}, 
-  year={2025},
-  volume={},
-  number={},
-  pages={1-12},
-  keywords={Electroencephalography;Schizophrenia;Brain modeling;Biological system modeling;Recording;Medical diagnostic imaging;Adaptation models;Accuracy;Training;Feature extraction;electroencephalography (EEG);deep learning (DL);explainable artificial intelligence (XAI);schizophrenia},
-  doi={10.1109/JBHI.2025.3593647}
-}
+The framework supports:
+
+- task-dependent ASD versus Control classification;
+- cross-task generalization;
+- multi-context data pooling and decision fusion;
+- balanced and imbalanced training-window sampling;
+- subject-level prediction aggregation;
+- pilot hyperparameter selection, full training, and testing;
+- multi-seed result aggregation and statistical analysis.
+
+## Research Questions
+
+1. **Task-Dependent Classification**  
+   How does ASD classification performance vary across movement tasks and
+   experimental phases?
+
+2. **Cross-Task Generalization**  
+   Does classification information learned in one task context generalize to
+   another context?
+
+3. **Information Integration**  
+   How do data pooling and decision fusion integrate information from multiple
+   task contexts?
+
+## Task Contexts
+
+The framework evaluates six task contexts:
+
+- `walk_fix`
+- `walk_ins`
+- `walk_exe`
+- `dance_fix`
+- `dance_ins`
+- `dance_exe`
+
+The primary temporal input uses a 1.0-second window with a 0.2-second stride.
+
+## Repository Structure
+
+```text
+ASD_v1/
+├── analysis/       # Result aggregation, plotting, and statistical preparation
+├── config/         # Subjects, tasks, task groups, and model search spaces
+├── exp_sota/       # Additional EEG classification architectures
+├── full/           # Full model training
+├── initializer/    # Experiment and model initialization
+├── ml/             # Machine-learning utilities
+├── models/         # EEG deep-learning architectures
+├── pilot/          # Pilot training and hyperparameter selection
+├── pipeline/       # End-to-end and batch execution scripts
+├── plots/          # Plotting utilities
+├── test/           # Within-task and cross-task evaluation
+├── test_xai/       # Explainability and XAI evaluation
+├── utils/          # Dataset, sampling, split, seed, and training utilities
+├── environment.yml
+├── requirements.txt
+└── setup.py
 ```
+
+Generated datasets, model checkpoints, logs, and experiment outputs are not
+included in this repository.
 
 ## Environment Setup
-### Step 1: Create Python Environment
-```
-conda create --name Schizo_EEG python=3.9.7
-conda activate Schizo_EEG
-```
-### Step 2: Install Requirements
-```
-pip3 install -r requirements.txt
-```
-<!--
-```
-numpy==1.26.2
-scikit-learn==1.0.2
-matplotlib==3.8.2
-torch==2.1.1
-captum==0.7.0
-scipy==1.11.4
-EDFlib-Python==1.0.8
-```
--->
-### Step 3: Prepare the Dataset <br>
-The IPIN-SZ-EEG dataset used in our paper is available [here](https://repod.icm.edu.pl/dataset.xhtml?persistentId=doi:10.18150/repod.0107441) <br>
-Put the data into a folder called `dataset 1`
 
-## Run the Code
-> python main.py
+### Option 1: Conda environment
 
+```bash
+conda env create -f environment.yml
+conda activate chen_adhd
+pip install -e .
+```
 
-## Optional Arguments
-<table style="width:75%; margin: 0 auto">
-        <tr>
-            <td style="width: 20%;"><strong>Parameter</strong></td>
-            <td style="width: 15%;"><strong>Default</strong></td>
-            <td style="width: 65%;"><strong>Description</strong></td>
-        </tr>
-        <tr>
-            <td>--dataset</td>
-            <td>1</td>
-            <td>dataset you want to use (choices: 1, 2) <br>Dataset 1 for IPIN-SZ-EEG dataset; Dataset 2 for KMUH-SZ-EEG dataset</td>
-        </tr>
-        <tr>
-            <td>--dataset_path</td>
-            <td>'./dataset 1/'</td>
-            <td>the path contains the final preprocessed folders: Control and Schizophrenia</td>
-        </tr>
-        <tr>
-            <td>--savepath</td>
-            <td>'./checkpoints/'</td>
-            <td>the folder path for saving the training and testing result</td>
-        </tr>
-        <tr>
-            <td>--pilot_train_epoch</td>
-            <td>30</td>
-            <td>number of epochs that you want to train in pilot train stage</td>
-        </tr>
-        <tr>
-            <td>--full_train_epoch</td>
-            <td>100</td>
-            <td>number of epochs that you want to train in full train stage</td>
-        </tr>
-        <tr>
-            <td>--fold</td>
-            <td>5</td>
-            <td>split data into ? folds</td>
-        </tr>
-        <tr>
-            <td>--model</td>
-            <td>All</td>
-            <td>choose EEG decoding model <br>(choices: 'All', 'Oh_CNN', 'SzHNN', 'EEGNet', 'SCCNet', 'ShallowConvNet', 'MBSzEEGNet')</td>
-        </tr>
-        <tr>
-            <td>--sfreq</td>
-            <td>125</td>
-            <td>sampling rate of data</td>
-        </tr>
-        <tr>
-            <td>--channel</td>
-            <td>None</td>
-            <td>channel of data <br>(if None, channels default to 19 for dataset1 and 20 for dataset2; otherwise, the specified integer is used)</td>
-        </tr>
-        <tr>
-            <td>--window_length</td>
-            <td>5.0</td>
-            <td>sliding window length (second) of each segment when splitting the data</td>
-        </tr>
-        <tr>
-            <td>--window_overlap</td>
-            <td>4.0</td>
-            <td>the overlap duration between each segment and the previous one</td>
-        </tr>
-    </table>
+### Option 2: Existing Python environment
+
+```bash
+pip install -r requirements.txt
+pip install -e .
+```
+
+Editable installation allows modules in this repository to be imported from
+different working directories.
+
+## Dataset Configuration
+
+The dataset is not distributed with this repository.
+
+Before running an experiment, update the dataset paths and experiment settings
+in:
+
+```text
+initializer/run_initializer.py
+```
+
+The main settings include:
+
+- `RESULTS_ROOT`
+- `TASK_GROUP`
+- `DATASET_CONFIG["dataset_paths"]`
+- `window_sec`
+- `step_sec`
+- training seed
+- pilot and full-training epochs
+- sampling strategy
+
+The default framework uses five subject-level splits. For each split:
+
+- three folds are used for training;
+- one fold is used for validation;
+- one fold is used for testing.
+
+All EEG data from the same participant remain in the same partition to prevent
+subject leakage.
+
+## Initialize an Experiment
+
+After configuring `initializer/run_initializer.py`, run:
+
+```bash
+python -m initializer.run_initializer
+```
+
+This creates an experiment folder containing the pipeline configuration and
+subject-level split plan.
+
+## Run the Training and Evaluation Pipeline
+
+Configure the following fields in:
+
+```text
+pipeline/run_pipeline.py
+```
+
+- `RUN_ROOTS`
+- `MODEL_NAMES`
+- pipeline-stage flags
+- optional fixed hyperparameters
+
+Then run:
+
+```bash
+python -m pipeline.run_pipeline
+```
+
+The pipeline can execute:
+
+1. model initialization;
+2. pilot hyperparameter selection;
+3. full training;
+4. test evaluation;
+5. optional t-SNE generation.
+
+## Hyperparameter Selection
+
+Pilot training evaluates combinations of:
+
+- learning rate;
+- batch size.
+
+The selected hyperparameters are stored in the model configuration and used
+for full training. Test data are not used for hyperparameter selection.
+
+## Prediction Aggregation
+
+Model outputs are aggregated in two stages:
+
+1. segment-level Softmax probabilities are averaged within each trial;
+2. trial-level probabilities are averaged within each participant.
+
+The class with the highest subject-level probability becomes the final
+prediction.
+
+The primary evaluation metrics are:
+
+- Balanced Accuracy;
+- ASD-class F2.
+
+## Cross-Task Generalization
+
+Configure the six trained source-run folders in:
+
+```text
+initializer/run_cross_task_generalization_batch.py
+```
+
+Then initialize the 30 directed source-to-target comparisons:
+
+```bash
+python -m initializer.run_cross_task_generalization_batch
+```
+
+Configure the target evaluation batch in:
+
+```text
+pipeline/run_all_cross_task_tests.py
+```
+
+Then run:
+
+```bash
+python -m pipeline.run_all_cross_task_tests
+```
+
+The source-trained model is evaluated directly on a different target context
+without target-task retraining or fine-tuning.
+
+## Training-Window Sampling Conditions
+
+Two training conditions are supported:
+
+- **Imbalanced:** retain all available training windows;
+- **Balanced:** randomly select one window from each training trial.
+
+Sampling is applied only to the training partition. Validation and testing
+retain all available windows.
+
+## Output Structure
+
+Each initialized run stores its configuration and model-specific outputs under
+the selected results root.
+
+A typical run contains:
+
+```text
+run_root/
+├── config/
+│   └── pipeline_config.json
+└── MODEL_NAME/
+    ├── config/
+    ├── pilot/
+    ├── full/
+    └── test/
+```
+
+Large generated outputs and trained checkpoints should remain outside Git
+version control.
+
+## Reproducibility
+
+Experiments use:
+
+- fixed subject-level split plans;
+- explicit random seeds;
+- stored pipeline and model configuration files;
+- separate training, validation, and testing partitions;
+- repeated evaluation across five random seeds.
+
+## Development Status
+
+This repository is under active development. Paths and experiment selections
+are currently configured through the Python initializer and batch-runner
+scripts.
+
+## Citation
+
+Citation information will be added after publication.
