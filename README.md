@@ -219,6 +219,108 @@ Two training conditions are supported:
 Sampling is applied only to the training partition. Validation and testing
 retain all available windows.
 
+## Run Decision Fusion
+
+[`decision_fusion/run_decision_fusion.py`](decision_fusion/run_decision_fusion.py)
+is the self-contained entry point for combining participant-level
+probabilities from separately trained single-task models. It does not retrain
+models or modify source prediction workbooks.
+
+### Configure Decision Fusion
+
+Edit the **User configuration** section near the top of the Python file:
+
+```python
+ACTIVE_CONFIGURATION = "imbalanced"  # or "balanced"
+
+FIXATION_INPUT_ROOT = Path("/path/to/single_task_non_sliding")
+IMBALANCED_TEMPORAL_INPUT_ROOT = Path("/path/to/single_task_sliding_1_0p2")
+BALANCED_TEMPORAL_INPUT_ROOT = Path("/path/to/single_task_sliding_1_0p2_balanced")
+
+OUTPUT_DIRS = {
+    "imbalanced": Path("/path/to/decision_fusion_imbalanced"),
+    "balanced": Path("/path/to/decision_fusion_balanced"),
+}
+```
+
+The balanced and imbalanced run manifests, five random seeds, model lists,
+six task components, and seven fusion combinations are embedded in the same
+file. No external JSON configuration is required.
+
+Every run in the embedded manifest must contain:
+
+```text
+<run>/<model>/test/<model>_test_predictions.xlsx
+```
+
+The script reads the `Subject_Predictions` worksheet. Before fusion, it checks
+the workbooks, required columns, participants, fold identifiers, probability
+ranges, task alignment, true labels, seeds, and run-name tokens.
+
+### Validate and Run
+
+Set `VALIDATE_ONLY = True` and run:
+
+```bash
+python decision_fusion/run_decision_fusion.py
+```
+
+After validation succeeds, change `VALIDATE_ONLY` to `False` and run the same
+command to generate the results.
+
+For each model and seed, the script aligns participants across the selected
+single-task settings and averages their ASD probabilities with equal weights.
+The final label is ASD when the fused probability is at least 0.5. Metrics are
+calculated separately for each seed and then summarized across seeds.
+
+The seven predefined compositions are fixation across tasks, instruction
+across tasks, execution across tasks, fixation and instruction across tasks,
+walking across all phases, dancing across all phases, and all task-phase
+settings.
+
+The selected output directory receives:
+
+- `validation_report.json`
+- `subject_level_fusion_predictions.csv`
+- `seed_level_fusion_metrics.csv`
+- `fusion_metric_summary.csv`
+- `decision_fusion_results.xlsx`
+- `supplementary_decision_fusion_table.tex`
+
+The normal workflow requires no arguments. Advanced users may temporarily
+override the embedded selection:
+
+```bash
+python decision_fusion/run_decision_fusion.py \
+  --configuration balanced \
+  --models EEGMiner \
+  --seeds 511 611 711 811 911 \
+  --combinations fix_both_tasks all_tasks
+```
+
+### Reproduce the EEGMiner task-integration comparison
+
+Run decision fusion for both sampling conditions and aggregate the matched
+single-task and pooled runs across seeds. Prepare the seed-level comparison
+from those outputs, then recompute pooled test predictions with equal task
+context weights. Edit the **User configuration** paths near the top of each
+script if your files use a different layout. The second script's
+`ANOVA_INPUT` should point to the JSON written by the first script.
+
+```bash
+python data_pooling/prepare_task_integration_anova_data.py
+python data_pooling/recalculate_equal_context_pooling.py
+```
+
+The analysis root contains `multi_seed/` and its single-task and multi-task
+metric workbooks. The pooling root contains the raw
+`multi_task_sliding_1_0p2_imbalanced/` and
+`multi_task_sliding_1_0p2_balanced/` run folders, with prediction workbooks and
+their matching `config/pipeline_config.json` files. The script averages saved
+trial probabilities within context, then averages contexts equally for each
+participant. It writes the aggregation audit, seed-level metrics, summary,
+repeated-measures ANOVA, and Holm-adjusted paired comparisons as CSV.
+
 ## Output Structure
 
 Each initialized run stores its configuration and model-specific outputs under
