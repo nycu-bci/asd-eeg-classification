@@ -2,6 +2,7 @@ import mne
 import matplotlib.pyplot as plt
 import sys
 import json
+import torch
 import torch.nn as nn
 import pandas as pd
 from pathlib import Path

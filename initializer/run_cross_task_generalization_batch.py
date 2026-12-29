@@ -8,11 +8,15 @@ The trained checkpoints remain in ``source_run_root``.  The newly initialized
 folder stores the target-task configuration and, later, the cross-task test
 outputs.  This script does not retrain or copy the source models.
 """
-
+import sys
 import json
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from config import SUBJECTS, TASK_GROUPS
 from initializer.run_initializer import DATASET_CONFIG, initialize_run, write_json
@@ -23,7 +27,7 @@ from initializer.run_initializer import DATASET_CONFIG, initialize_run, write_js
 # ---------------------------------------------------------------------------
 
 RESULTS_ROOT = Path(
-    "/mnt/home/2024/poshiang/ASD_v1/output/cross_task_generalization"
+    "/mnt/home/2024/poshiang/ASD_handover/output/cross_task_results/911"
 )
 
 # Enter the six trained 1.0 s-window source run folders for one seed.  The
@@ -33,12 +37,12 @@ RESULTS_ROOT = Path(
 # Replace every ``None`` before running the script.  Run the initializer once
 # per seed after replacing these six paths.
 SOURCE_RUN_ROOTS = {
-    "walk_fix": None,
-    "walk_ins": None,
-    "walk_exe": None,
-    "dance_fix": None,
-    "dance_ins": None,
-    "dance_exe": None,
+    "walk_fix": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_walk_fix_ch14_win1-step0p2_seed911",
+    "walk_ins": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_walk_ins_ch14_win1-step0p2_seed911",
+    "walk_exe": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_walk_exe_ch14_win1-step0p2_seed911",
+    "dance_fix": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_dance_fix_ch14_win1-step0p2_seed911",
+    "dance_ins": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_dance_ins_ch14_win1-step0p2_seed911",
+    "dance_exe": "/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_dance_exe_ch14_win1-step0p2_seed911",
 }
 
 CROSS_TASK_GROUPS = [
