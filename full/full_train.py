@@ -137,7 +137,6 @@ class Full:
             self.segment_table,
             self.sampling_config,
         )
-
         train_loader = create_segment_dataloader(
             train_samples,
             dev,

@@ -27,26 +27,13 @@ RUN_ROOTS = [
 # Option 2: when RUN_ROOTS is empty, recursively scan this folder for
 # cross-task config/pipeline_config.json files.
 SCAN_ROOT = Path(
-    "/mnt/home/2024/poshiang/ASD_v1/output/cross_task_generalization_1_0p2_blanced"
+    "/mnt/home/2024/poshiang/ASD_v1/output/cross_task_generalization"
 )
 
 # Run only the models listed here.  Add or remove names as needed.
 MODEL_NAMES = [
-    # "EEGMiner",
-    'AttentionBaseNet',
-    # 'Conformer',
-    # 'CTNet',
-    # 'EEGITNet',
-    # 'EEGNet',
-    # 'EEGNeX',
-    # 'EEGTCNet',
-    # 'FBCNet',
-    # 'FBLightConvNet',
-    # 'MBSzEEGNet',
-    # 'MSVTNet',
-    # 'Oh_CNN',
-    # 'SCCNet',
-    # 'ShallowConvNet',
+    "EEGMiner",
+    # "FBLightConvNet",
 ]
 
 RUN_TSNE = False

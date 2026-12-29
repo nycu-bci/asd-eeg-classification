@@ -1,19 +1,9 @@
+"""Reusable helpers for comparing test metrics across runs and models."""
+
 import json
 from pathlib import Path
 
 import pandas as pd
-
-
-OUTPUT_ROOT = Path('/mnt/home/2024/poshiang/ASD_v1/analysis_output')
-COMPARISON_NAME = 'CHANGE_ME'
-
-ITEMS = [
-    {
-        'label': 'CHANGE_ME',
-        'run_root': Path('/mnt/home/2024/poshiang/ASD_v1/output/CHANGE_ME_RUN'),
-        'model_name': 'EEGNet',
-    },
-]
 
 
 LEVEL_SHEETS = {
@@ -247,17 +237,3 @@ def compare_test_results(output_root, comparison_name, items):
         'metrics_path': metrics_path,
         'config_path': output_dir / 'comparison_config.json',
     }
-
-
-def main():
-    result = compare_test_results(
-        output_root=OUTPUT_ROOT,
-        comparison_name=COMPARISON_NAME,
-        items=ITEMS,
-    )
-    print(f"Comparison complete: {result['output_dir']}")
-    print(f"Metrics: {result['metrics_path']}")
-
-
-if __name__ == '__main__':
-    main()

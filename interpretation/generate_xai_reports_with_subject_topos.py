@@ -3,6 +3,8 @@ import mne
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
+import math
+import re
 
 
 # =========================================================
@@ -10,14 +12,134 @@ import pandas as pd
 # =========================================================
 
 root_dirs = {
-    "walk/fix": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/walk/all/fix/rptFalse_xAIgrad_absTrue_CW/14",
-    "walk/ins": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/walk/all/ins/rptFalse_xAIgrad_absTrue_CW/14",
-    "walk/exe": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/walk/all/exe/rptFalse_xAIgrad_absTrue_CW/14",
+    "walk/fix": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/walk/all/fix/rptFalse_xAIgrad_target1_globalZ_CW/15",
+    "walk/ins": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/walk/all/ins/rptFalse_xAIgrad_target1_globalZ_CW/15",
+    "walk/exe": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/walk/all/exe/rptFalse_xAIgrad_target1_globalZ_CW/15",
 
-    "dance/fix": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/dance/all/fix/rptFalse_xAIgrad_absTrue_CW/14",
-    "dance/ins": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/dance/all/ins/rptFalse_xAIgrad_absTrue_CW/14",
-    "dance/exe": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_matlab_ICA_only_14/dance/all/exe/rptFalse_xAIgrad_absTrue_CW/14",
+    "dance/fix": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/dance/all/fix/rptFalse_xAIgrad_target1_globalZ_CW/15",
+    "dance/ins": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/dance/all/ins/rptFalse_xAIgrad_target1_globalZ_CW/15",
+    "dance/exe": r"/mnt/home/2024/poshiang/ASD_v0/DeepLearning/checkpoints_results_author_15/dance/all/exe/rptFalse_xAIgrad_target1_globalZ_CW/15",
 }
+
+# XAI branches written by interpretation.py. Output folders preserve these
+# names exactly; no synthetic grouping folder is introduced.
+NORMALIZATION_FOLDER = "global_zscore"
+XAI_REPORT_SPECS = [
+    {
+        "name": "original_signed_gradient",
+        "output_parts": ("original_normalization", "signed_gradient"),
+        "topo_parts": ("original_normalization", "signed_gradient", "band_topo"),
+        "topo_suffix": "original_signed_gradient_topo_values.csv",
+        "topo_value": None,
+        "psd_parts": ("original_normalization", "signed_gradient", "psd"),
+        "psd_suffix": "original_signed_gradient_psd_values.csv",
+    },
+    {
+        "name": "original_absolute_gradient",
+        "output_parts": ("original_normalization", "absolute_gradient"),
+        "topo_parts": ("original_normalization", "absolute_gradient", "band_topo"),
+        "topo_suffix": "original_absolute_gradient_topo_values.csv",
+        "topo_value": None,
+        "psd_parts": ("original_normalization", "absolute_gradient", "psd"),
+        "psd_suffix": "original_absolute_gradient_psd_values.csv",
+    },
+    {
+        "name": "raw_signed",
+        "output_parts": ("raw_attribution", "signed"),
+        "topo_parts": ("raw_attribution", "signed", "band_topo"),
+        "topo_suffix": "signed_raw_values.csv",
+        "topo_value": "SignedRawNormalizedValue",
+    },
+    {
+        "name": "raw_absolute",
+        "output_parts": ("raw_attribution", "absolute"),
+        "topo_parts": ("raw_attribution", "absolute", "band_topo"),
+        "topo_suffix": "absolute_raw_values.csv",
+        "topo_value": "AbsoluteRawNormalizedValue",
+    },
+    {
+        "name": "rms_signed",
+        "output_parts": ("rms_adjusted_attribution", "signed"),
+        "topo_parts": ("rms_adjusted_attribution", "signed", "band_topo"),
+        "topo_suffix": "signed_rms_adjusted_values.csv",
+        "topo_value": "SignedNormalizedValue",
+    },
+    {
+        "name": "rms_absolute",
+        "output_parts": ("rms_adjusted_attribution", "absolute"),
+        "topo_parts": ("rms_adjusted_attribution", "absolute", "band_topo"),
+        "topo_suffix": "absolute_rms_adjusted_values.csv",
+        "topo_value": "AbsoluteNormalizedValue",
+    },
+    {
+        "name": "relative_psd_raw_gradient",
+        "output_parts": ("relative_psd", "raw_gradient"),
+        "topo_parts": ("relative_psd", "raw_gradient", "band_topo"),
+        "topo_suffix": "raw_gradient_band_power_values.csv",
+        "topo_value": "RelativeBandPower",
+        "psd_parts": ("relative_psd", "raw_gradient", "psd"),
+        "psd_suffix": "raw_gradient_psd_values.csv",
+    },
+    {
+        "name": "relative_psd_absolute_gradient_envelope",
+        "output_parts": ("relative_psd", "absolute_gradient_envelope"),
+        "topo_parts": ("relative_psd", "absolute_gradient_envelope", "band_topo"),
+        "topo_suffix": "absolute_gradient_envelope_band_power_values.csv",
+        "topo_value": "RelativeBandPower",
+        "psd_parts": ("relative_psd", "absolute_gradient_envelope", "psd"),
+        "psd_suffix": "absolute_gradient_envelope_psd_values.csv",
+    },
+]
+
+
+def get_xai_csv_paths(root_dir, subject, model_name, type_str, report_spec):
+    """Return one subject's CSV paths for a configured XAI branch."""
+    xai_base = os.path.join(
+        root_dir, str(subject), "xai", NORMALIZATION_FOLDER
+    )
+    model_prefix = f"{model_name}_{type_str}"
+    topo_csv = os.path.join(
+        xai_base,
+        *report_spec["topo_parts"],
+        f"{model_prefix}_{report_spec['topo_suffix']}",
+    )
+    psd_csv = None
+    if report_spec.get("psd_parts"):
+        psd_csv = os.path.join(
+            xai_base,
+            *report_spec["psd_parts"],
+            f"{model_prefix}_{report_spec['psd_suffix']}",
+        )
+    return {"topo": topo_csv, "psd": psd_csv}
+
+
+def load_topo_csv(csv_path, report_spec, class_name):
+    """Load either a wide original-topo CSV or a new long-format CSV."""
+    topo_df = pd.read_csv(csv_path)
+    if "Class" in topo_df.columns:
+        class_rows = topo_df[topo_df["Class"] == class_name]
+        if not class_rows.empty:
+            topo_df = class_rows.copy()
+
+    value_column = report_spec.get("topo_value")
+    if value_column is None:
+        return topo_df.reset_index(drop=True)
+
+    required = {"Channel", "Band", value_column}
+    missing = required - set(topo_df.columns)
+    if missing:
+        raise ValueError(f"Missing topo columns {sorted(missing)} in {csv_path}")
+
+    if "AggregationLevel" in topo_df.columns:
+        class_mean = topo_df[topo_df["AggregationLevel"] == "ClassMean"]
+        if not class_mean.empty:
+            topo_df = class_mean
+
+    wide_df = topo_df.pivot_table(
+        index="Channel", columns="Band", values=value_column, aggfunc="mean"
+    ).reset_index()
+    wide_df.columns.name = None
+    return wide_df
 
 freq_bands = [
     "all",
@@ -42,8 +164,14 @@ def generate_report(
     output_combined_dir,
     df_res,
     model_name,
-    is_correct_type
+    is_correct_type,
+    report_spec
 ):
+
+    is_signed = report_spec["output_parts"][-1] in {
+        "signed", "signed_gradient"
+    }
+    topo_cmap = "RdBu_r" if is_signed else "Reds"
 
     type_str = (
         "correct"
@@ -124,30 +252,18 @@ def generate_report(
         )
 
 
-        sub_xai_dir = os.path.join(
-            root_dir,
-            sub_id,
-            "xai"
+        xai_csv_paths = get_xai_csv_paths(
+            root_dir, sub_id, model_name, type_str, report_spec
         )
-
-
-        topo_csv = os.path.join(
-            sub_xai_dir,
-            f"{model_name}_{type_str}_topo_values.csv"
-        )
-
-
-        psd_csv = os.path.join(
-            sub_xai_dir,
-            f"{model_name}_{type_str}_psd_data.csv"
-        )
+        topo_csv = xai_csv_paths["topo"]
+        psd_csv = xai_csv_paths["psd"]
 
 
         # -------------------------------------------------
         # PSD
         # -------------------------------------------------
 
-        if os.path.exists(psd_csv):
+        if psd_csv and os.path.exists(psd_csv):
 
             df_psd_sub = pd.read_csv(
                 psd_csv
@@ -170,7 +286,12 @@ def generate_report(
 
             if len(psd_columns) > 0:
 
-                val_col = psd_columns[0]
+                class_psd_column = f"{class_name}_OriginalMinMaxPSD"
+                val_col = (
+                    class_psd_column
+                    if class_psd_column in df_psd_sub.columns
+                    else psd_columns[0]
+                )
 
                 val_data = (
                     df_psd_sub[
@@ -209,6 +330,8 @@ def generate_report(
                         f_axis = (
                             f_axis_sub
                         )
+        elif psd_csv:
+            print(f"  ⚠️ Missing subject PSD: {psd_csv}")
 
 
         # -------------------------------------------------
@@ -217,9 +340,11 @@ def generate_report(
 
         if os.path.exists(topo_csv):
 
-            t_df = pd.read_csv(
-                topo_csv
-            )
+            try:
+                t_df = load_topo_csv(topo_csv, report_spec, class_name)
+            except (ValueError, KeyError) as error:
+                print(f"  ⚠️ Invalid subject topomap: {error}")
+                continue
 
 
             if (
@@ -249,6 +374,8 @@ def generate_report(
             topo_subject_count[
                 class_name
             ] += 1
+        else:
+            print(f"  ⚠️ Missing subject topomap: {topo_csv}")
 
 
     # =====================================================
@@ -391,6 +518,10 @@ def generate_report(
                 v_vals
             )
 
+            if is_signed:
+                max_abs = max(abs(v_min), abs(v_max), 1e-12)
+                v_min, v_max = -max_abs, max_abs
+
 
             if v_min == v_max:
 
@@ -531,7 +662,7 @@ def generate_report(
                     pos,
                     axes=ax_topo,
                     show=False,
-                    cmap="Reds",
+                    cmap=topo_cmap,
                     contours=0,
                     sphere=(
                         0,
@@ -893,6 +1024,248 @@ def generate_report(
 
 
 # =========================================================
+# Generate one image per band with every subject topomap
+# =========================================================
+
+def _subject_sort_key(subject):
+    """Sort S/P subject identifiers by group and numeric suffix."""
+    text = str(subject)
+    match = re.match(r"^([A-Za-z]+)(\d+)$", text)
+    if match:
+        prefix = match.group(1).upper()
+        number = int(match.group(2))
+    else:
+        prefix = text.upper()
+        number = 10**9
+
+    # Display Control first, followed by ASD.
+    group_order = 0 if prefix == "S" else 1
+    return group_order, prefix, number, text
+
+
+def generate_all_subject_topomap_reports(
+    root_dir,
+    output_combined_dir,
+    df_res,
+    model_name,
+    is_correct_type,
+    report_spec
+):
+    """Create one shared-scale figure per band containing all subjects."""
+
+    type_str = "correct" if is_correct_type else "error"
+    is_signed = report_spec["output_parts"][-1] in {
+        "signed", "signed_gradient"
+    }
+    topo_cmap = "RdBu_r" if is_signed else "Reds"
+
+    model_df = df_res[
+        (df_res["Model"] == model_name)
+        &
+        (df_res["Correct"] == is_correct_type)
+    ].copy()
+
+    if model_df.empty:
+        return
+
+    # A subject must contribute at most once to a model/correctness report.
+    model_df = model_df.drop_duplicates(subset=["Subject"])
+    model_df = model_df.sort_values(
+        by="Subject",
+        key=lambda values: values.map(_subject_sort_key)
+    )
+
+    subject_topos = []
+    montage_positions = montage.get_positions()["ch_pos"]
+
+    for _, row in model_df.iterrows():
+        subject = str(row["Subject"])
+        class_name = (
+            "Control"
+            if subject.lower().startswith("s")
+            else "ASD"
+        )
+
+        topo_csv = get_xai_csv_paths(
+            root_dir, subject, model_name, type_str, report_spec
+        )["topo"]
+
+        if not os.path.exists(topo_csv):
+            print(f"  ⚠️ Missing subject topomap: {topo_csv}")
+            continue
+
+        try:
+            topo_df = load_topo_csv(topo_csv, report_spec, class_name)
+        except (ValueError, KeyError) as error:
+            print(f"  ⚠️ Skip {subject}: {error}")
+            continue
+        required = {"Channel", *freq_bands}
+        missing = required - set(topo_df.columns)
+        if missing:
+            print(
+                f"  ⚠️ Skip {subject}: missing topo columns "
+                f"{sorted(missing)}"
+            )
+            continue
+
+        channel_names = topo_df["Channel"].astype(str).tolist()
+        unknown_channels = [
+            channel
+            for channel in channel_names
+            if channel not in montage_positions
+        ]
+        if unknown_channels:
+            print(
+                f"  ⚠️ Skip {subject}: channels absent from "
+                f"standard_1020 montage: {unknown_channels}"
+            )
+            continue
+
+        positions = np.array([
+            montage_positions[channel][:2]
+            for channel in channel_names
+        ])
+
+        subject_topos.append({
+            "subject": subject,
+            "class": class_name,
+            "data": topo_df,
+            "channels": channel_names,
+            "positions": positions,
+        })
+
+    if not subject_topos:
+        print(
+            f"  ⚠️ No valid subject topomaps for "
+            f"{model_name} ({type_str})."
+        )
+        return
+
+    subject_output_dir = os.path.join(
+        output_combined_dir,
+        "All_Subject_Topomaps"
+    )
+    os.makedirs(subject_output_dir, exist_ok=True)
+
+    clean_title_name = model_name.split("_v")[0]
+    if "AlanMultiBranch" in clean_title_name:
+        clean_title_name = "MultiBranch"
+
+    # Use one layout and one color scale for every subject in a band.
+    n_subjects = len(subject_topos)
+    n_cols = min(6, n_subjects)
+    n_rows = math.ceil(n_subjects / n_cols)
+
+    for band in freq_bands:
+        all_values = np.concatenate([
+            subject_info["data"][band].to_numpy(dtype=float)
+            for subject_info in subject_topos
+        ])
+        finite_values = all_values[np.isfinite(all_values)]
+        if finite_values.size == 0:
+            print(
+                f"  ⚠️ Skip {model_name} {type_str} {band}: "
+                "no finite values."
+            )
+            continue
+
+        v_min = float(np.min(finite_values))
+        v_max = float(np.max(finite_values))
+        if is_signed:
+            max_abs = max(abs(v_min), abs(v_max), 1e-12)
+            v_min, v_max = -max_abs, max_abs
+        if v_min == v_max:
+            v_min -= 0.01
+            v_max += 0.01
+
+        fig, axes = plt.subplots(
+            n_rows,
+            n_cols,
+            figsize=(4.2 * n_cols, 4.4 * n_rows + 1.2),
+            facecolor="white",
+            squeeze=False
+        )
+        axes_flat = axes.ravel()
+        last_image = None
+
+        for index, subject_info in enumerate(subject_topos):
+            axis = axes_flat[index]
+            values = subject_info["data"][band].to_numpy(dtype=float)
+
+            last_image, _ = mne.viz.plot_topomap(
+                values,
+                subject_info["positions"],
+                axes=axis,
+                show=False,
+                cmap=topo_cmap,
+                contours=0,
+                sphere=(0, 0, 0, 0.09),
+                extrapolate="box",
+                vlim=(v_min, v_max)
+            )
+
+            for position, channel in zip(
+                subject_info["positions"],
+                subject_info["channels"]
+            ):
+                axis.text(
+                    position[0],
+                    position[1],
+                    channel,
+                    ha="center",
+                    va="center",
+                    fontsize=7,
+                    fontweight="bold"
+                )
+
+            title_color = (
+                "#ff7f0e"
+                if subject_info["class"] == "Control"
+                else "#1f77b4"
+            )
+            axis.set_title(
+                f"{subject_info['subject']} "
+                f"({subject_info['class']})",
+                fontsize=12,
+                fontweight="bold",
+                color=title_color
+            )
+
+        for axis in axes_flat[n_subjects:]:
+            axis.axis("off")
+
+        band_title = "ALL (0-40 Hz)" if band == "all" else band.upper()
+        fig.suptitle(
+            f"{clean_title_name} | {type_str.upper()} | "
+            f"{band_title} | All Subjects",
+            fontsize=22,
+            fontweight="bold",
+            y=0.995
+        )
+
+        if last_image is not None:
+            colorbar = fig.colorbar(
+                last_image,
+                ax=axes_flat.tolist(),
+                orientation="horizontal",
+                fraction=0.025,
+                pad=0.035
+            )
+            colorbar.set_label(
+                "XAI topomap value (shared scale across all subjects)",
+                fontsize=12
+            )
+
+        save_path = os.path.join(
+            subject_output_dir,
+            f"{model_name}_{type_str}_{band}_all_subject_topomaps.png"
+        )
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+        print(f"✅ All-subject topomap saved: {save_path}")
+
+
+# =========================================================
 # Process one experiment
 # =========================================================
 
@@ -1017,26 +1390,32 @@ def process_experiment(
     # Generate reports
     # -----------------------------------------------------
 
-    for model in models:
-
-        # Correct predictions
-        generate_report(
-            root_dir=root_dir,
-            output_combined_dir=output_combined_dir,
-            df_res=df_res,
-            model_name=model,
-            is_correct_type=True
+    for report_spec in XAI_REPORT_SPECS:
+        report_output_dir = os.path.join(
+            output_combined_dir, *report_spec["output_parts"]
         )
+        os.makedirs(report_output_dir, exist_ok=True)
+        print(f"\nXAI branch: {report_spec['name']}")
 
+        for model in models:
+            for is_correct_type in (True, False):
+                generate_report(
+                    root_dir=root_dir,
+                    output_combined_dir=report_output_dir,
+                    df_res=df_res,
+                    model_name=model,
+                    is_correct_type=is_correct_type,
+                    report_spec=report_spec,
+                )
 
-        # Incorrect predictions
-        generate_report(
-            root_dir=root_dir,
-            output_combined_dir=output_combined_dir,
-            df_res=df_res,
-            model_name=model,
-            is_correct_type=False
-        )
+                generate_all_subject_topomap_reports(
+                    root_dir=root_dir,
+                    output_combined_dir=report_output_dir,
+                    df_res=df_res,
+                    model_name=model,
+                    is_correct_type=is_correct_type,
+                    report_spec=report_spec,
+                )
 
 
     print(

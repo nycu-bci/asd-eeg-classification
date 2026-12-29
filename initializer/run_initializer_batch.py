@@ -20,35 +20,20 @@ from utils.split_plan import create_split_plan
 
 
 RUN_CONFIGS = [
-    # {'task_group': 'walk_fix', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'dance_fix', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'walk_ins', 'window_sec': 3.0, 'step_sec': 1.0},
-    # {'task_group': 'dance_ins', 'window_sec': 3.0, 'step_sec': 1.0},
-    # {'task_group': 'walk_exe', 'window_sec': 4.0, 'step_sec': 1.0},
-    # {'task_group': 'dance_exe', 'window_sec': 4.0, 'step_sec': 1.0},
-    
-    {'task_group': 'walk_fix', 'window_sec': 1.0, 'step_sec': 0.2},
-    {'task_group': 'dance_fix', 'window_sec': 1.0, 'step_sec': 0.2},
+    # {'task_group': 'walk_fix', 'window_sec': 1.0, 'step_sec': 0.2},
+    # {'task_group': 'dance_fix', 'window_sec': 1.0, 'step_sec': 0.2},
     # {'task_group': 'walk_ins', 'window_sec': 1.0, 'step_sec': 0.2},
     # {'task_group': 'dance_ins', 'window_sec': 1.0, 'step_sec': 0.2},
     # {'task_group': 'walk_exe', 'window_sec': 1.0, 'step_sec': 0.2},
     # {'task_group': 'dance_exe', 'window_sec': 1.0, 'step_sec': 0.2},
     
-    # {'task_group': 'walk_all_phases', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'dance_all_phases', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'fix_both_tasks', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'ins_both_tasks', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'fix_and_ins_both_tasks', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'exe_both_tasks', 'window_sec': 1.0, 'step_sec': 1.0},
-    # {'task_group': 'all_tasks', 'window_sec': 1.0, 'step_sec': 1.0},
-    
-    # {'task_group': 'walk_all_phases', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'dance_all_phases', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'fix_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'ins_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'fix_and_ins_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'exe_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
-    # {'task_group': 'all_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'walk_all_phases', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'dance_all_phases', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'fix_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'ins_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'fix_and_ins_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'exe_both_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
+    {'task_group': 'all_tasks', 'window_sec': 1.0, 'step_sec': 0.2},
 ]
 
 RUN_NAME_PREFIX = None

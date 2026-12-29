@@ -230,15 +230,19 @@ class Test:
             })
         return rows
 
-    def build_subject_predictions(self, segment_rows, trial_rows):
+    def build_subject_predictions(self, segment_rows, trial_rows, *, equal_context=False):
         segment_frame = pd.DataFrame(segment_rows)
         trial_frame = pd.DataFrame(trial_rows)
         group_keys = ['model_id', 'subject_id', 'class_name', 'true_label']
+        probability_columns = ['MeanHCProbability', 'MeanASDProbability']
         rows = []
         for group_values, group in trial_frame.groupby(group_keys, dropna=False):
             group_dict = dict(zip(group_keys, group_values))
-            hc_probability = float(group['MeanHCProbability'].mean())
-            asd_probability = float(group['MeanASDProbability'].mean())
+            probabilities = group[probability_columns]
+            if equal_context and 'task_name' in group and group['task_name'].nunique(dropna=False) > 1:
+                probabilities = group.groupby('task_name', dropna=False)[probability_columns].mean()
+            hc_probability = float(probabilities['MeanHCProbability'].mean())
+            asd_probability = float(probabilities['MeanASDProbability'].mean())
             predicted_label = int(np.argmax([hc_probability, asd_probability]))
             true_label = int(group_dict['true_label'])
             subject_segment_rows = segment_frame[
@@ -341,15 +345,19 @@ class Test:
             'n_samples': n_samples,
         }
 
-    def save_predictions(self, path, segment_rows, trial_rows, subject_rows):
+    def save_predictions(self, path, segment_rows, trial_rows, subject_rows, *, equal_context_rows=None):
         with pd.ExcelWriter(path, engine='openpyxl') as writer:
             pd.DataFrame(segment_rows).to_excel(writer, sheet_name='Segment_Predictions', index=False)
             pd.DataFrame(trial_rows).to_excel(writer, sheet_name='Trial_Predictions', index=False)
             pd.DataFrame(subject_rows).to_excel(writer, sheet_name='Subject_Predictions', index=False)
+            if equal_context_rows is not None:
+                pd.DataFrame(equal_context_rows).to_excel(writer, sheet_name='Subject_Equal_Context', index=False)
 
-    def save_metrics(self, path, metrics_rows, sheet_name='Metrics'):
+    def save_metrics(self, path, metrics_rows, sheet_name='Metrics', *, equal_context_metrics=None):
         with pd.ExcelWriter(path, engine='openpyxl') as writer:
             pd.DataFrame(metrics_rows).to_excel(writer, sheet_name=sheet_name, index=False)
+            if equal_context_metrics is not None:
+                pd.DataFrame(equal_context_metrics).to_excel(writer, sheet_name='Equal_Context_Metrics', index=False)
 
     def save_test_config(self, model_id, savepath, split, model_path):
         try:
@@ -590,6 +598,7 @@ class Test:
         )
         trial_rows = self.build_trial_predictions(segment_rows)
         subject_rows = self.build_subject_predictions(segment_rows, trial_rows)
+        equal_context_rows = self.build_subject_predictions(segment_rows, trial_rows, equal_context=True)
         metrics_rows = [
             self.compute_metrics(segment_rows, 'segment', model_id),
             self.compute_metrics(trial_rows, 'trial', model_id),
@@ -601,10 +610,12 @@ class Test:
             segment_rows,
             trial_rows,
             subject_rows,
+            equal_context_rows=equal_context_rows,
         )
         self.save_metrics(
             savepath / f'{self.get_output_prefix(model_id)}_test_metrics.xlsx',
             metrics_rows,
+            equal_context_metrics=[self.compute_metrics(equal_context_rows, 'subject', model_id)],
         )
         self.create_split_figures(model_id, savepath, segment_rows, trial_rows, subject_rows)
         self.create_tsne_figures(model_id, savepath, model, test_loader, segment_rows, trial_rows, dev)
@@ -629,11 +640,15 @@ class Test:
             all_subject_rows.extend(subject_rows)
             split_metrics_rows.extend(metrics_rows)
 
+        all_equal_context_rows = self.build_subject_predictions(
+            all_segment_rows, all_trial_rows, equal_context=True,
+        )
         self.save_predictions(
             self.test_root / f'{self.model_name}_test_predictions.xlsx',
             all_segment_rows,
             all_trial_rows,
             all_subject_rows,
+            equal_context_rows=all_equal_context_rows,
         )
 
         overall_metrics_rows = [
@@ -644,6 +659,17 @@ class Test:
         with pd.ExcelWriter(self.test_root / f'{self.model_name}_test_metrics.xlsx', engine='openpyxl') as writer:
             pd.DataFrame(split_metrics_rows).to_excel(writer, sheet_name='Split_Metrics', index=False)
             pd.DataFrame(overall_metrics_rows).to_excel(writer, sheet_name='Overall_Metrics', index=False)
+            equal_context_split_metrics = [
+                self.compute_metrics(
+                    [row for row in all_equal_context_rows if row['model_id'] == model_id],
+                    'subject',
+                    model_id,
+                )
+                for model_id in self.split_plan
+            ]
+            pd.DataFrame(equal_context_split_metrics).to_excel(writer, sheet_name='Equal_Context_Split_Metrics', index=False)
+            equal_context_overall = self.compute_metrics(all_equal_context_rows, 'subject', 'all')
+            pd.DataFrame([equal_context_overall]).to_excel(writer, sheet_name='Equal_Context_Overall_Metrics', index=False)
 
         self.create_overall_figures(all_segment_rows, all_trial_rows, all_subject_rows)
         print(f'\nTest complete: {self.test_root}')

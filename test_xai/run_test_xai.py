@@ -9,8 +9,8 @@ if str(PROJECT_ROOT) not in sys.path:
 from test_xai.test_xai_model import TestXAI
 
 
-RUN_ROOT = Path('/mnt/home/2024/poshiang/ASD_v1/output/multi_task_sliding_1_1/20260926_185525_ins_both_tasks_ch14_win1-step1_seed911')
-MODEL_NAME = 'EEGMiner'
+RUN_ROOT = Path('results/CHANGE_ME')
+MODEL_NAME = 'MBSzEEGNet'
 RUN_TSNE = True
 
 XAI_CONFIG = {

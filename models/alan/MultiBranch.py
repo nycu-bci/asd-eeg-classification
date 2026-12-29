@@ -101,7 +101,7 @@ class AlanMultiBranch(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.025, 0.05, 0.1, 0.2], 
+            fs_list=[0.03, 0.1, 0.5], 
             embedded_size=12
         ):
         """
@@ -141,7 +141,7 @@ class AlanMultiBranch_v1(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.05, 0.1, 0.2], 
+            fs_list=[0.03, 0.07, 0.1, 0.5], 
             embedded_size=12
         ):
         """
@@ -181,7 +181,7 @@ class AlanMultiBranch_v2(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.03, 0.05, 0.07, 0.1], 
+            fs_list=[0.03, 0.05, 0.1, 0.5], 
             embedded_size=12
         ):
         """
@@ -221,7 +221,7 @@ class AlanMultiBranch_v3(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.05, 0.1], 
+            fs_list=[0.03, 0.07, 0.1, 0.2, 0.5], 
             embedded_size=12
         ):
         """
@@ -261,7 +261,7 @@ class AlanMultiBranch_v4(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.03, 0.05, 0.1], 
+            fs_list=[0.03, 0.07, 0.1, 0.17, 0.5], 
             embedded_size=12
         ):
         """
@@ -301,7 +301,7 @@ class AlanMultiBranch_v5(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.05, 0.07, 0.1], 
+            fs_list=[0.03, 0.05, 0.07, 0.1, 0.5], 
             embedded_size=12
         ):
         """
@@ -341,7 +341,7 @@ class AlanMultiBranch_v6(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.083, 0.1], 
+            fs_list=[0.03, 0.06, 0.1, 0.2, 0.5], 
             embedded_size=12
         ):
         """
@@ -381,7 +381,7 @@ class AlanMultiBranch_v7(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.077, 0.1, 0.125], 
+            fs_list=[0.03, 0.07, 0.1, 0.15, 0.2, 0.5], 
             embedded_size=12
         ):
         """
@@ -421,7 +421,7 @@ class AlanMultiBranch_v8(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.1, 0.125], 
+            fs_list=[0.03, 0.08, 0.12, 0.2, 0.5], 
             embedded_size=12
         ):
         """
@@ -461,7 +461,7 @@ class AlanMultiBranch_v9(nn.Sequential):
     def __init__(
             self, 
             channels, samples, sfreq, dev=None, n_classes=2, tsne=False,
-            fs_list=[0.077, 0.083, 0.1], 
+            fs_list=[0.03, 0.06, 0.12, 0.2, 0.5], 
             embedded_size=12
         ):
         """

@@ -85,25 +85,3 @@ class EEGMinerSCCResidual01(EEGMinerSCCResidual):
             correction_scale=0.1,
             dropout=dropout,
         )
-
-class EEGMinerSCCResidual005(EEGMinerSCCResidual):
-    def __init__(
-        self,
-        channels,
-        samples,
-        sfreq=125,
-        n_classes=2,
-        tsne=False,
-        embedded_size=32,
-        dropout=0.5,
-    ):
-        super().__init__(
-            channels=channels,
-            samples=samples,
-            sfreq=sfreq,
-            n_classes=n_classes,
-            tsne=tsne,
-            embedded_size=embedded_size,
-            correction_scale=0.05,
-            dropout=dropout,
-        )

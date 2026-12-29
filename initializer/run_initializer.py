@@ -12,8 +12,8 @@ from config import SUBJECTS, TASK_GROUPS
 from utils.split_plan import create_split_plan
 
 
-RESULTS_ROOT = Path('/mnt/home/2024/poshiang/ASD_v1/output/single_task_sliding_1_0p2_balanced_fix/single_task_sliding_1_0p2_balanced_fix1')
-TASK_GROUP = 'dance_fix'
+RESULTS_ROOT = Path('/mnt/home/2024/poshiang/ASD_handover/output/multi_task_sliding_1_0p2/911')
+TASK_GROUP = 'walk_fix'
 RUN_NAME = None
 SPLIT_CONDITION = 'ordered'
 N_SPLITS = 5
@@ -45,34 +45,6 @@ DATASET_CONFIG = {
             'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/all/exe/ASD',
         },
     },
-    
-    # 'dataset_paths': {
-    #     'walk_fix': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/fix/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/fix/ASD',
-    #     },
-    #     'walk_ins': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/ins/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/ins/ASD',
-    #     },
-    #     'walk_exe': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/exe/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/walk/confident_sad/exe/ASD',
-    #     },
-    #     'dance_fix': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/fix/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/fix/ASD',
-    #     },
-    #     'dance_ins': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/ins/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/ins/ASD',
-    #     },
-    #     'dance_exe': {
-    #         'Control': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/exe/Control',
-    #         'ASD': '/mnt/home/2024/poshiang/asd_auto_preprocess_pipeline_v6/output/Phase_Datasets_Bandpass_14_Author_Epoch_Matched/Epoching_After_Bandpass_14_Author_Epoch_Matched/channel_layout_14/dance/solo_duo/exe/ASD',
-    #     },
-    # },
-    
     'full_channels': [
         'Fp1',
         'Fp2',
@@ -120,20 +92,20 @@ DATASET_CONFIG = {
         'gamma',
     ],
     'sfreq': 250.0,
-    'window_sec': 1.0,
-    'step_sec': 1.0,
+    'window_sec': 3.0,
+    'step_sec': 0.5,
 }
 
 TRAINING_CONFIG = {
-    'seed': 511,
+    'seed': 911,
     'pilot_epochs': 50,
     'full_epochs': 100,
     'use_weighting': True,
     'asd_weight_multiplier': 1.0,
     'run_permutation_test': False,
     'sampling_config': {
-        'strategy': 'one_random_segment_per_trial', # 'subject_task_trial_segment_undersample', None, 'one_random_segment_per_trial'
-        'seed': 511,
+        'strategy': None,
+        'seed': 911,
         'min_trials_per_subject_task': 60,
     },
 }

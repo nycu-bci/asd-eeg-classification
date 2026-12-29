@@ -38,7 +38,6 @@ from .hybrid import (
     EEGMinerSCCNet,
     EEGMinerSCCResidual,
     EEGMinerSCCResidual01,
-    EEGMinerSCCResidual005,
 )
 from .tsconveeg import TSConvEEG
 
@@ -84,7 +83,6 @@ __all__ = [
     "EEGMinerFBLight",
     "EEGMinerSCCResidual",
     "EEGMinerSCCResidual01",
-    "EEGMinerSCCResidual005",
     "EEGMinerSCCNet",
     
     # ./tsconveeg/

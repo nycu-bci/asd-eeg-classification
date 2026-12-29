@@ -31,10 +31,12 @@ from analysis.compare_models_across_seeds import (
 
 
 INPUT_ROOT = Path(
-    r'/mnt/home/2024/poshiang/ASD_v1/output/multi_task_sliding_1_0p2_imbalanced'
+    r'/mnt/home/2024/poshiang/ASD_v1/output/'
+    r'single_task_non_sliding_remove_FP'
 )
 OUTPUT_ROOT = Path(
-    r'/mnt/home/2024/poshiang/ASD_v1/analysis_output/multi_seed/multi_task_sliding_1_0p2_imbalanced'
+    r'/mnt/home/2024/poshiang/ASD_v1/analysis_output/multi_seed/'
+    r'single_task_non_sliding/remove_FP_full_bands'
 )
 
 

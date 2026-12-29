@@ -9,7 +9,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from test.test_model import Test
 
 
-RUN_ROOT = Path('/mnt/home/2024/poshiang/ASD_v1/output/20260917_221227_dance_fix_ch14_win1-step0p5_seed911')
+RUN_ROOT = Path('results/CHANGE_ME')
 MODEL_NAME = 'MBSzEEGNet'
 RUN_TSNE = True
 

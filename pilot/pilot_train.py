@@ -5,7 +5,6 @@ import json
 import torch.nn as nn
 import pandas as pd
 from pathlib import Path
-import torch
 
 from models import *
 
@@ -180,7 +179,6 @@ class Pilot:
             self.segment_table,
             self.sampling_config,
         )
-
         train_loader = create_segment_dataloader(x_train_list, dev, batch_size, model_name, shuffle=True)
         valid_loader = create_segment_dataloader(x_valid_list, dev, batch_size, model_name, shuffle=False)
         return train_loader, valid_loader

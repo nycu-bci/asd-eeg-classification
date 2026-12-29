@@ -528,7 +528,6 @@ MODEL_NAMES = [
     # 'CTNet',
     # 'EEGITNet',
     # 'EEGMiner',
-    'EEGMinerSCCResidual01',
     # 'EEGNet',
     # 'EEGNeX',
     # 'EEGTCNet',

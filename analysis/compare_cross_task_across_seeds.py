@@ -27,11 +27,11 @@ from analysis.compare_test_results import METRIC_COLUMNS
 # ---------------------------------------------------------------------------
 
 INPUT_ROOT = Path(
-    "/mnt/home/2024/poshiang/ASD_v1/output/cross_task_generalization_1_0p2_balanced"
+    "/mnt/home/2024/poshiang/ASD_v1/output/cross_task_generalization"
 )
 OUTPUT_ROOT = Path(
     "/mnt/home/2024/poshiang/ASD_v1/analysis_output/"
-    "cross_task_generalization_balanced/multi_seed_task_pair"
+    "cross_task_generalization/multi_seed_task_pair"
 )
 
 # Empty means use every tested model discovered in each run.

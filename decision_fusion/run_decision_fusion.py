@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -17,240 +18,34 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # User configuration
 # ---------------------------------------------------------------------------
-# Edit only this section for the usual workflow, then run:
-#     python decision_fusion/run_decision_fusion.py
-ACTIVE_CONFIGURATION = "imbalanced"  # "imbalanced" or "balanced"
+# Set the parent directory containing the initialized runs and their test outputs.
+INPUT_ROOT = Path(__file__).resolve().parents[1] / "output" / "single_task_sliding_1_0p2"
+OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "output" / "decision_fusion_results"
+SAMPLING_CONDITION = "both"  # "imbalanced", "balanced", or "both"
 
-FIXATION_INPUT_ROOT = Path("/path/to/single_task_non_sliding")
-IMBALANCED_TEMPORAL_INPUT_ROOT = Path("/path/to/single_task_sliding_1_0p2")
-BALANCED_TEMPORAL_INPUT_ROOT = Path("/path/to/single_task_sliding_1_0p2_balanced")
-
-OUTPUT_DIRS = {
-    "imbalanced": Path("/path/to/decision_fusion_imbalanced"),
-    "balanced": Path("/path/to/decision_fusion_balanced"),
+# Prediction format and the seven task combinations used by automatic discovery.
+FUSION_CONFIG = {
+    'prediction_sheet': 'Subject_Predictions',
+    'probability_threshold': 0.5,
+    'probability_sum_tolerance': 1e-05,
+    'expected_subject_count': 34,
+    'expected_fold_ids': ['m001', 'm002', 'm003', 'm004', 'm005'],
+    'components': ['walk_fix', 'dance_fix', 'walk_ins', 'dance_ins', 'walk_exe', 'dance_exe'],
+    "fusion_combinations": {
+        'fix_both_tasks': ['walk_fix', 'dance_fix'],
+        'ins_both_tasks': ['walk_ins', 'dance_ins'],
+        'exe_both_tasks': ['walk_exe', 'dance_exe'],
+        'fix_and_ins_both_tasks': ['walk_fix', 'dance_fix', 'walk_ins', 'dance_ins'],
+        'walk_all_phases': ['walk_fix', 'walk_ins', 'walk_exe'],
+        'dance_all_phases': ['dance_fix', 'dance_ins', 'dance_exe'],
+        'all_tasks': ['walk_fix', 'dance_fix', 'walk_ins', 'dance_ins', 'walk_exe', 'dance_exe'],
+    },
 }
 
-VALIDATE_ONLY = False
-
-
-EMBEDDED_CONFIGS = {
-    "imbalanced": json.loads(r'''{
-  "analysis_name": "Decision fusion with 1.0 s windows and 0.2 s stride",
-  "models": [
-    "EEGNet",
-    "ShallowConvNet",
-    "SCCNet",
-    "MBSzEEGNet",
-    "Oh_CNN",
-    "FBCNet",
-    "Conformer",
-    "AttentionBaseNet",
-    "CTNet",
-    "EEGITNet",
-    "EEGMiner",
-    "EEGNeX",
-    "EEGTCNet",
-    "FBLightConvNet",
-    "MSVTNet"
-  ],
-  "prediction_workbook_template": "{model_name}/test/{model_name}_test_predictions.xlsx",
-  "prediction_sheet": "Subject_Predictions",
-  "probability_threshold": 0.5,
-  "probability_sum_tolerance": 0.00001,
-  "expected_subject_count": 34,
-  "expected_fold_ids": ["m001", "m002", "m003", "m004", "m005"],
-  "seeds": [511, 611, 711, 811, 911],
-  "components": [
-    "walk_fix",
-    "dance_fix",
-    "walk_ins",
-    "dance_ins",
-    "walk_exe",
-    "dance_exe"
-  ],
-  "component_input_roots": {
-    "walk_fix": "fixation",
-    "dance_fix": "fixation",
-    "walk_ins": "temporal",
-    "dance_ins": "temporal",
-    "walk_exe": "temporal",
-    "dance_exe": "temporal"
-  },
-  "component_run_name_tokens": {
-    "walk_fix": "win1-step1",
-    "dance_fix": "win1-step1",
-    "walk_ins": "win1-step0p2",
-    "dance_ins": "win1-step0p2",
-    "walk_exe": "win1-step0p2",
-    "dance_exe": "win1-step0p2"
-  },
-  "fusion_combinations": {
-    "fix_both_tasks": ["walk_fix", "dance_fix"],
-    "ins_both_tasks": ["walk_ins", "dance_ins"],
-    "exe_both_tasks": ["walk_exe", "dance_exe"],
-    "fix_and_ins_both_tasks": [
-      "walk_fix",
-      "dance_fix",
-      "walk_ins",
-      "dance_ins"
-    ],
-    "walk_all_phases": ["walk_fix", "walk_ins", "walk_exe"],
-    "dance_all_phases": ["dance_fix", "dance_ins", "dance_exe"],
-    "all_tasks": [
-      "walk_fix",
-      "dance_fix",
-      "walk_ins",
-      "dance_ins",
-      "walk_exe",
-      "dance_exe"
-    ]
-  },
-  "run_manifest": {
-    "911": {
-      "walk_fix": "20260917_215411_walk_fix_ch14_win1-step1_seed911",
-      "dance_fix": "20260917_221227_dance_fix_ch14_win1-step1_seed911",
-      "walk_ins": "20260918_124418_walk_ins_ch14_win1-step0p2_seed911",
-      "dance_ins": "20260918_140725_dance_ins_ch14_win1-step0p2_seed911",
-      "walk_exe": "20260918_133631_walk_exe_ch14_win1-step0p2_seed911",
-      "dance_exe": "20260918_142200_dance_exe_ch14_win1-step0p2_seed911"
-    },
-    "811": {
-      "walk_fix": "20260930_145521_walk_fix_ch14_win1-step1_seed811",
-      "dance_fix": "20260930_145530_dance_fix_ch14_win1-step1_seed811",
-      "walk_ins": "20261001_114429_walk_ins_ch14_win1-step0p2_seed811",
-      "dance_ins": "20261001_114438_dance_ins_ch14_win1-step0p2_seed811",
-      "walk_exe": "20261001_114446_walk_exe_ch14_win1-step0p2_seed811",
-      "dance_exe": "20261001_114452_dance_exe_ch14_win1-step0p2_seed811"
-    },
-    "711": {
-      "walk_fix": "20260930_145658_walk_fix_ch14_win1-step1_seed711",
-      "dance_fix": "20260930_145706_dance_fix_ch14_win1-step1_seed711",
-      "walk_ins": "20261001_114529_walk_ins_ch14_win1-step0p2_seed711",
-      "dance_ins": "20261001_114536_dance_ins_ch14_win1-step0p2_seed711",
-      "walk_exe": "20261001_114545_walk_exe_ch14_win1-step0p2_seed711",
-      "dance_exe": "20261001_114551_dance_exe_ch14_win1-step0p2_seed711"
-    },
-    "611": {
-      "walk_fix": "20260930_145843_walk_fix_ch14_win1-step1_seed611",
-      "dance_fix": "20260930_145850_dance_fix_ch14_win1-step1_seed611",
-      "walk_ins": "20261001_114613_walk_ins_ch14_win1-step0p2_seed611",
-      "dance_ins": "20261001_114618_dance_ins_ch14_win1-step0p2_seed611",
-      "walk_exe": "20261001_114625_walk_exe_ch14_win1-step0p2_seed611",
-      "dance_exe": "20261001_114632_dance_exe_ch14_win1-step0p2_seed611"
-    },
-    "511": {
-      "walk_fix": "20260930_150026_walk_fix_ch14_win1-step1_seed511",
-      "dance_fix": "20260930_150030_dance_fix_ch14_win1-step1_seed511",
-      "walk_ins": "20261001_114701_walk_ins_ch14_win1-step0p2_seed511",
-      "dance_ins": "20261001_114707_dance_ins_ch14_win1-step0p2_seed511",
-      "walk_exe": "20261001_114713_walk_exe_ch14_win1-step0p2_seed511",
-      "dance_exe": "20261001_114719_dance_exe_ch14_win1-step0p2_seed511"
-    }
-  }
-}'''),
-    "balanced": json.loads(r'''{
-  "analysis_name": "Balanced EEGMiner decision fusion with 1.0 s windows and 0.2 s stride",
-  "models": [
-    "EEGMiner"
-  ],
-  "prediction_workbook_template": "{model_name}/test/{model_name}_test_predictions.xlsx",
-  "prediction_sheet": "Subject_Predictions",
-  "probability_threshold": 0.5,
-  "probability_sum_tolerance": 0.00001,
-  "expected_subject_count": 34,
-  "expected_fold_ids": ["m001", "m002", "m003", "m004", "m005"],
-  "seeds": [511, 611, 711, 811, 911],
-  "components": [
-    "walk_fix",
-    "dance_fix",
-    "walk_ins",
-    "dance_ins",
-    "walk_exe",
-    "dance_exe"
-  ],
-  "component_input_roots": {
-    "walk_fix": "fixation",
-    "dance_fix": "fixation",
-    "walk_ins": "temporal",
-    "dance_ins": "temporal",
-    "walk_exe": "temporal",
-    "dance_exe": "temporal"
-  },
-  "component_run_name_tokens": {
-    "walk_fix": "win1-step1",
-    "dance_fix": "win1-step1",
-    "walk_ins": "win1-step0p2",
-    "dance_ins": "win1-step0p2",
-    "walk_exe": "win1-step0p2",
-    "dance_exe": "win1-step0p2"
-  },
-  "fusion_combinations": {
-    "fix_both_tasks": ["walk_fix", "dance_fix"],
-    "ins_both_tasks": ["walk_ins", "dance_ins"],
-    "exe_both_tasks": ["walk_exe", "dance_exe"],
-    "fix_and_ins_both_tasks": [
-      "walk_fix",
-      "dance_fix",
-      "walk_ins",
-      "dance_ins"
-    ],
-    "walk_all_phases": ["walk_fix", "walk_ins", "walk_exe"],
-    "dance_all_phases": ["dance_fix", "dance_ins", "dance_exe"],
-    "all_tasks": [
-      "walk_fix",
-      "dance_fix",
-      "walk_ins",
-      "dance_ins",
-      "walk_exe",
-      "dance_exe"
-    ]
-  },
-  "run_manifest": {
-    "911": {
-      "walk_fix": "20260917_215411_walk_fix_ch14_win1-step1_seed911",
-      "dance_fix": "20260917_221227_dance_fix_ch14_win1-step1_seed911",
-      "walk_ins": "20261201_155911_walk_ins_ch14_win1-step0p2_seed911",
-      "dance_ins": "20261201_155911_dance_ins_ch14_win1-step0p2_seed911",
-      "walk_exe": "20261201_155911_walk_exe_ch14_win1-step0p2_seed911",
-      "dance_exe": "20261201_155911_dance_exe_ch14_win1-step0p2_seed911"
-    },
-    "811": {
-      "walk_fix": "20260930_145521_walk_fix_ch14_win1-step1_seed811",
-      "dance_fix": "20260930_145530_dance_fix_ch14_win1-step1_seed811",
-      "walk_ins": "20261201_155915_walk_ins_ch14_win1-step0p2_seed811",
-      "dance_ins": "20261201_155915_dance_ins_ch14_win1-step0p2_seed811",
-      "walk_exe": "20261201_155915_walk_exe_ch14_win1-step0p2_seed811",
-      "dance_exe": "20261201_155915_dance_exe_ch14_win1-step0p2_seed811"
-    },
-    "711": {
-      "walk_fix": "20260930_145658_walk_fix_ch14_win1-step1_seed711",
-      "dance_fix": "20260930_145706_dance_fix_ch14_win1-step1_seed711",
-      "walk_ins": "20261201_155919_walk_ins_ch14_win1-step0p2_seed711",
-      "dance_ins": "20261201_155919_dance_ins_ch14_win1-step0p2_seed711",
-      "walk_exe": "20261201_155919_walk_exe_ch14_win1-step0p2_seed711",
-      "dance_exe": "20261201_155919_dance_exe_ch14_win1-step0p2_seed711"
-    },
-    "611": {
-      "walk_fix": "20260930_145843_walk_fix_ch14_win1-step1_seed611",
-      "dance_fix": "20260930_145850_dance_fix_ch14_win1-step1_seed611",
-      "walk_ins": "20261201_155926_walk_ins_ch14_win1-step0p2_seed611",
-      "dance_ins": "20261201_155926_dance_ins_ch14_win1-step0p2_seed611",
-      "walk_exe": "20261201_155926_walk_exe_ch14_win1-step0p2_seed611",
-      "dance_exe": "20261201_155926_dance_exe_ch14_win1-step0p2_seed611"
-    },
-    "511": {
-      "walk_fix": "20260930_150026_walk_fix_ch14_win1-step1_seed511",
-      "dance_fix": "20260930_150030_dance_fix_ch14_win1-step1_seed511",
-      "walk_ins": "20261201_155930_walk_ins_ch14_win1-step0p2_seed511",
-      "dance_ins": "20261201_155930_dance_ins_ch14_win1-step0p2_seed511",
-      "walk_exe": "20261201_155930_walk_exe_ch14_win1-step0p2_seed511",
-      "dance_exe": "20261201_155930_dance_exe_ch14_win1-step0p2_seed511"
-    }
-  }
-}'''),
+ANALYSIS_NAMES = {
+    'imbalanced': 'Decision fusion with 1.0 s windows and 0.2 s stride',
+    'balanced': 'Balanced EEGMiner decision fusion with 1.0 s windows and 0.2 s stride',
 }
-
-
 
 REQUIRED_COLUMNS = {
     "model_id",
@@ -295,97 +90,6 @@ PAPER_MODEL_ORDER = [
 ]
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Fuse aligned subject-level probabilities from separately trained "
-            "single-task models."
-        )
-    )
-    parser.add_argument(
-        "--configuration",
-        choices=sorted(EMBEDDED_CONFIGS),
-        default=ACTIVE_CONFIGURATION,
-        help=(
-            "Embedded configuration to run. Defaults to ACTIVE_CONFIGURATION "
-            "in the user-configuration section."
-        ),
-    )
-    parser.add_argument(
-        "--input-root",
-        type=Path,
-        help=(
-            "Directory containing all selected single-task run folders. Use "
-            "this for a one-root config, or use --input-root-map for configs "
-            "whose components come from multiple roots."
-        ),
-    )
-    parser.add_argument(
-        "--input-root-map",
-        action="append",
-        default=[],
-        metavar="ALIAS=PATH",
-        help=(
-            "Map a config root alias to a directory. May be supplied more than "
-            "once, for example fixation=... and temporal=...."
-        ),
-    )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=None,
-        help=(
-            "Optional output override. By default, OUTPUT_DIRS in the "
-            "user-configuration section is used."
-        ),
-    )
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=None,
-        help=(
-            "Optional external configuration override. The normal workflow "
-            "uses the manifests embedded in this Python file."
-        ),
-    )
-    parser.add_argument(
-        "--validate-only",
-        action="store_true",
-        default=VALIDATE_ONLY,
-        help="Validate all inputs and stop before calculating fusion results.",
-    )
-    parser.add_argument(
-        "--models",
-        nargs="+",
-        help="Model names to process. Defaults to the models listed in the config.",
-    )
-    parser.add_argument(
-        "--seeds",
-        nargs="+",
-        type=int,
-        help="Random seeds to process. Defaults to the seeds listed in the config.",
-    )
-    parser.add_argument(
-        "--combinations",
-        nargs="+",
-        help=(
-            "Names of predefined fusion combinations to process. Defaults to all "
-            "combinations in the config."
-        ),
-    )
-    parser.add_argument(
-        "--custom-fusion",
-        action="append",
-        default=[],
-        metavar="NAME=SETTING1,SETTING2",
-        help=(
-            "Define or replace a fusion combination from the command line. "
-            "This option may be supplied more than once."
-        ),
-    )
-    return parser.parse_args()
-
-
 def load_config(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise FileNotFoundError(f"Configuration file not found: {path}")
@@ -413,12 +117,7 @@ def calculate_metrics(true_label: pd.Series, predicted_label: pd.Series) -> dict
     balanced_accuracy = (sensitivity + specificity) / 2
     accuracy = safe_divide(tp + tn, tp + tn + fp + fn)
 
-    f2_denominator = 4 * asd_precision + sensitivity
-    asd_f2 = (
-        5 * asd_precision * sensitivity / f2_denominator
-        if f2_denominator and not math.isnan(f2_denominator)
-        else float("nan")
-    )
+    asd_f2 = safe_divide(5 * tp, 5 * tp + 4 * fn + fp)
 
     return {
         "accuracy": accuracy,
@@ -434,145 +133,6 @@ def calculate_metrics(true_label: pd.Series, predicted_label: pd.Series) -> dict
         "n_asd": tp + fn,
         "n_control": tn + fp,
     }
-
-
-def parse_custom_fusions(values: list[str]) -> dict[str, list[str]]:
-    custom: dict[str, list[str]] = {}
-    for value in values:
-        if "=" not in value:
-            raise ValueError(
-                f"Invalid --custom-fusion value {value!r}; expected NAME=SETTING1,SETTING2."
-            )
-        name, raw_members = value.split("=", 1)
-        name = name.strip()
-        members = [member.strip() for member in raw_members.split(",") if member.strip()]
-        if not name or not members:
-            raise ValueError(
-                f"Invalid --custom-fusion value {value!r}; name and members are required."
-            )
-        custom[name] = members
-    return custom
-
-
-def resolve_input_roots(
-    config: dict[str, Any], args: argparse.Namespace
-) -> tuple[dict[str, Path], dict[str, str]]:
-    """Resolve component-to-root mappings while preserving one-root configs."""
-    root_map: dict[str, Path] = {}
-    for value in args.input_root_map:
-        if "=" not in value:
-            raise ValueError(
-                f"Invalid --input-root-map value {value!r}; expected ALIAS=PATH."
-            )
-        alias, raw_path = value.split("=", 1)
-        alias = alias.strip()
-        raw_path = raw_path.strip()
-        if not alias or not raw_path:
-            raise ValueError(
-                f"Invalid --input-root-map value {value!r}; alias and path are required."
-            )
-        if alias in root_map:
-            raise ValueError(f"Duplicate input-root alias: {alias}")
-        root_map[alias] = Path(raw_path).resolve()
-
-    component_roots = config.get("component_input_roots")
-    if component_roots is None:
-        if args.input_root is None:
-            raise ValueError(
-                "This config uses one input root; provide --input-root."
-            )
-        root_map["default"] = args.input_root.resolve()
-        component_roots = {
-            component: "default" for component in config["components"]
-        }
-    else:
-        if args.input_root is not None:
-            raise ValueError(
-                "This config defines component_input_roots; use --input-root-map "
-                "instead of --input-root."
-            )
-        missing_components = set(config["components"]) - set(component_roots)
-        extra_components = set(component_roots) - set(config["components"])
-        if missing_components or extra_components:
-            raise ValueError(
-                "component_input_roots must match components exactly; "
-                f"missing={sorted(missing_components)}, extra={sorted(extra_components)}."
-            )
-        missing_aliases = set(component_roots.values()) - set(root_map)
-        if missing_aliases:
-            raise ValueError(
-                f"Missing --input-root-map values for aliases: {sorted(missing_aliases)}"
-            )
-
-    for alias, root in root_map.items():
-        if not root.is_dir():
-            raise FileNotFoundError(f"Input root {alias!r} not found: {root}")
-    return root_map, dict(component_roots)
-
-
-def resolve_selection(
-    config: dict[str, Any], args: argparse.Namespace
-) -> tuple[list[str], list[int], dict[str, list[str]]]:
-    models = list(args.models) if args.models else list(config["models"])
-    seeds = list(args.seeds) if args.seeds else [int(seed) for seed in config["seeds"]]
-
-    configured_combinations = {
-        name: list(members)
-        for name, members in config["fusion_combinations"].items()
-    }
-    custom_combinations = parse_custom_fusions(args.custom_fusion)
-    configured_combinations.update(custom_combinations)
-
-    if args.combinations:
-        missing = set(args.combinations) - set(configured_combinations)
-        if missing:
-            raise ValueError(f"Unknown fusion combinations: {sorted(missing)}")
-        combinations = {
-            name: configured_combinations[name] for name in args.combinations
-        }
-    else:
-        combinations = configured_combinations
-
-    return models, seeds, combinations
-
-
-def validate_config(
-    config: dict[str, Any],
-    models: list[str],
-    seeds: list[int],
-    combinations: dict[str, list[str]],
-) -> None:
-    if not models or any(not model.strip() for model in models):
-        raise ValueError("At least one non-empty model name is required.")
-    if len(models) != len(set(models)):
-        raise ValueError("Duplicate model names were selected.")
-    if not seeds or len(seeds) != len(set(seeds)):
-        raise ValueError("Seeds must be non-empty and unique.")
-
-    seed_keys = [str(seed) for seed in seeds]
-    components = set(config["components"])
-    manifest = config["run_manifest"]
-
-    missing_seeds = set(seed_keys) - set(manifest)
-    if missing_seeds:
-        raise ValueError(f"Selected seeds are missing from run_manifest: {sorted(missing_seeds)}")
-
-    required_components = {
-        component for members in combinations.values() for component in members
-    }
-    for seed in seed_keys:
-        missing_components = required_components - set(manifest[seed])
-        if missing_components:
-            raise ValueError(
-                f"Manifest for seed {seed} is missing components: {sorted(missing_components)}"
-            )
-
-    for name, members in combinations.items():
-        unknown = set(members) - components
-        if unknown:
-            raise ValueError(f"Fusion combination {name} contains unknown components: {unknown}")
-        if not members:
-            raise ValueError(f"Fusion combination {name} is empty.")
 
 
 def read_and_validate_prediction(
@@ -634,105 +194,6 @@ def read_and_validate_prediction(
     return frame.sort_values("subject_id").reset_index(drop=True)
 
 
-def validate_alignment(
-    loaded: dict[tuple[str, int, str], pd.DataFrame],
-    models: list[str],
-    seeds: list[int],
-    components: list[str],
-) -> None:
-    reference = loaded[(models[0], seeds[0], components[0])][
-        ["subject_id", "true_label"]
-    ]
-    reference_subjects = reference["subject_id"].tolist()
-    reference_labels = reference.set_index("subject_id")["true_label"].to_dict()
-
-    for model_name in models:
-        for seed in seeds:
-            for component in components:
-                frame = loaded[(model_name, seed, component)]
-                if frame["subject_id"].tolist() != reference_subjects:
-                    raise ValueError(
-                        "Subject identifiers do not align for "
-                        f"model={model_name}, seed={seed}, component={component}."
-                    )
-                labels = frame.set_index("subject_id")["true_label"].to_dict()
-                if labels != reference_labels:
-                    raise ValueError(
-                        "True labels do not align for "
-                        f"model={model_name}, seed={seed}, component={component}."
-                    )
-
-
-def load_all_predictions(
-    input_roots: dict[str, Path],
-    component_roots: dict[str, str],
-    config: dict[str, Any],
-    models: list[str],
-    seeds: list[int],
-    components: list[str],
-) -> tuple[dict[tuple[str, int, str], pd.DataFrame], list[dict[str, Any]]]:
-    loaded: dict[tuple[str, int, str], pd.DataFrame] = {}
-    validation_rows: list[dict[str, Any]] = []
-
-    expected_fold_ids = set(config["expected_fold_ids"])
-    for seed in seeds:
-        seed_manifest = config["run_manifest"][str(seed)]
-        for model_name in models:
-            for component in components:
-                run_name = seed_manifest[component]
-                root_alias = component_roots[component]
-                input_root = input_roots[root_alias]
-                run_directory = input_root / run_name
-                if not run_directory.is_dir():
-                    raise FileNotFoundError(f"Run directory not found: {run_directory}")
-                if run_directory.name != run_name:
-                    raise ValueError(f"Run directory does not match manifest: {run_directory}")
-
-                expected_token = (
-                    config.get("component_run_name_tokens", {}).get(component)
-                )
-                if expected_token and expected_token not in run_directory.name:
-                    raise ValueError(
-                        f"Run for {component} does not contain expected temporal-setting "
-                        f"token {expected_token!r}: {run_directory.name}"
-                    )
-
-                relative_workbook = config["prediction_workbook_template"].format(
-                    model_name=model_name
-                )
-                workbook = run_directory / relative_workbook
-                frame = read_and_validate_prediction(
-                    workbook=workbook,
-                    sheet_name=config["prediction_sheet"],
-                    expected_subject_count=int(config["expected_subject_count"]),
-                    expected_fold_ids=expected_fold_ids,
-                    probability_tolerance=float(config["probability_sum_tolerance"]),
-                )
-                loaded[(model_name, int(seed), component)] = frame
-                validation_rows.append(
-                    {
-                        "model_name": model_name,
-                        "seed": int(seed),
-                        "component": component,
-                        "input_root_alias": root_alias,
-                        "input_root": str(input_root),
-                        "run_name": run_name,
-                        "workbook": str(workbook),
-                        "subject_count": int(frame["subject_id"].nunique()),
-                        "fold_ids": sorted(frame["model_id"].astype(str).unique()),
-                        "status": "valid",
-                    }
-                )
-
-    validate_alignment(
-        loaded=loaded,
-        models=models,
-        seeds=seeds,
-        components=components,
-    )
-    return loaded, validation_rows
-
-
 def perform_fusion(
     loaded: dict[tuple[str, int, str], pd.DataFrame],
     config: dict[str, Any],
@@ -747,6 +208,9 @@ def perform_fusion(
     for model_name in models:
         for seed in seeds:
             for fusion_name, members in combinations.items():
+                keys = [(model_name, int(seed), component) for component in members]
+                if any(key not in loaded for key in keys):
+                    continue
                 base = loaded[(model_name, int(seed), members[0])][
                 ["subject_id", "class_name", "true_label", "model_id"]
                 ].copy()
@@ -774,7 +238,7 @@ def perform_fusion(
                 base["fused_ASD_probability"] = base[component_probability_columns].mean(axis=1)
                 base["fused_HC_probability"] = 1.0 - base["fused_ASD_probability"]
                 base["predicted_label"] = (
-                    base["fused_ASD_probability"] >= threshold
+                    base["fused_ASD_probability"] > threshold
                 ).astype(int)
                 base["correct"] = base["predicted_label"] == base["true_label"]
                 base.insert(0, "fusion_combination", fusion_name)
@@ -1071,70 +535,152 @@ def write_supplementary_latex_table(
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def iter_run_configs(root: Path):
+    for directory, children, _ in os.walk(root):
+        config_file = Path(directory) / "config" / "pipeline_config.json"
+        if config_file.is_file():
+            children.clear()
+            yield config_file
+
+
+def discover_predictions(
+    root: Path, sampling_condition: str = "both",
+) -> dict[str, dict[tuple[str, int, str], Path]]:
+    if not root.is_dir():
+        raise FileNotFoundError(f"INPUT_ROOT does not exist: {root}")
+    discovered: dict[str, dict[tuple[str, int, str], Path]] = {
+        "imbalanced": {},
+        "balanced": {},
+    }
+    for config_file in sorted(iter_run_configs(root)):
+        run_root = config_file.parent.parent
+        config = load_config(config_file)
+        task = config.get("task", {})
+        if "source_task_group" in task or "target_task_group" in task:
+            continue
+        component = task.get("task_group")
+        if component not in FUSION_CONFIG["components"]:
+            continue
+        dataset = config["dataset"]
+        if dataset.get("window_sec") != 1.0:
+            continue
+        if not component.endswith("_fix") and dataset.get("step_sec") != 0.2:
+            continue
+        if any(dataset.get(f"selected_{field}") != dataset.get(f"full_{field}") for field in ("channels", "bands")):
+            continue
+        training = config["training"]
+        strategy = (training.get("sampling_config") or {}).get("strategy")
+        if strategy not in (None, "one_random_segment_per_trial"):
+            continue
+        condition = "balanced" if strategy else "imbalanced"
+        shared_fixation = sampling_condition == "balanced" and component.endswith("_fix")
+        if sampling_condition not in ("both", condition) and not shared_fixation:
+            continue
+        for workbook in sorted(run_root.glob("*/test/*_test_predictions.xlsx")):
+            model = workbook.parent.parent.name
+            if workbook.name != f"{model}_test_predictions.xlsx":
+                continue
+            key = (model, int(training["seed"]), component)
+            if key in discovered[condition]:
+                raise ValueError(
+                    f"Multiple {condition} inputs for {key}: "
+                    f"{discovered[condition][key]} and {workbook}. "
+                    "Set INPUT_ROOT to a directory containing one matching run per input."
+                )
+            discovered[condition][key] = workbook
+    return discovered
+
+
+def run_from_input_root(
+    input_root: Path,
+    output_root: Path,
+    *,
+    sampling_condition: str = "both",
+    validate_only: bool = False,
+) -> None:
+    if sampling_condition not in {"imbalanced", "balanced", "both"}:
+        raise ValueError("SAMPLING_CONDITION must be 'imbalanced', 'balanced', or 'both'.")
+    discovered = discover_predictions(input_root, sampling_condition)
+    completed = False
+    for condition, inputs in discovered.items():
+        if sampling_condition not in ("both", condition):
+            continue
+        if condition == "balanced":
+            for key, workbook in discovered["imbalanced"].items():
+                if key[2].endswith("_fix"):
+                    inputs.setdefault(key, workbook)
+        if not inputs:
+            continue
+        config = {**FUSION_CONFIG, "analysis_name": ANALYSIS_NAMES[condition]}
+        combinations = config["fusion_combinations"]
+        candidate_pairs = sorted({(model, seed) for model, seed, _ in inputs})
+        jobs = []
+        required = set()
+        for model, seed in candidate_pairs:
+            available = {component for component in config["components"] if (model, seed, component) in inputs}
+            runnable = [name for name, members in combinations.items() if set(members) <= available]
+            print(f"{condition} | {model} | seed {seed}: {', '.join(runnable) or 'no complete combinations'}")
+            for name in runnable:
+                keys = [(model, seed, component) for component in combinations[name]]
+                jobs.append(keys)
+                required.update(keys)
+        if not required:
+            continue
+        loaded = {}
+        validation_rows = []
+        for model, seed, component in sorted(required):
+            workbook = inputs[model, seed, component]
+            loaded[model, seed, component] = read_and_validate_prediction(
+                workbook, config["prediction_sheet"], config["expected_subject_count"],
+                set(config["expected_fold_ids"]), config["probability_sum_tolerance"],
+            )
+            validation_rows.append({
+                "model_name": model, "seed": seed, "component": component,
+                "workbook": str(workbook), "status": "valid",
+            })
+        alignment_columns = ["subject_id", "true_label", "model_id"]
+        for keys in jobs:
+            reference = loaded[keys[0]][alignment_columns]
+            for key in keys[1:]:
+                if not loaded[key][alignment_columns].equals(reference):
+                    raise ValueError(f"Participants, labels, or test folds do not align: {keys[0]} and {key}")
+        if validate_only:
+            print(f"{condition}: validated {len(loaded)} inputs for {len(jobs)} combinations")
+            completed = True
+            continue
+
+        output_dir = output_root / f"decision_fusion_{condition}"
+        predictions, seed_metrics, summary = perform_fusion(
+            loaded, config, sorted({key[0] for key in required}),
+            sorted({key[1] for key in required}), combinations,
+        )
+        output_dir.mkdir(parents=True, exist_ok=True)
+        write_validation_report(
+            output_dir / "validation_report.json", Path(__file__).resolve(),
+            config["analysis_name"], {"input_root": input_root}, {}, validation_rows,
+        )
+        save_fusion_outputs(output_dir, config, predictions, seed_metrics, summary)
+        completed = True
+    if not completed:
+        raise ValueError(
+            f"No complete decision-fusion combinations for {sampling_condition} found under {input_root}"
+        )
+
+
 def main() -> None:
-    args = parse_args()
-    if args.config is None:
-        config = EMBEDDED_CONFIGS[args.configuration]
-        config_report_path = Path(__file__).resolve()
-    else:
-        config = load_config(args.config)
-        config_report_path = args.config
-
-    if not args.input_root_map:
-        temporal_root = (
-            BALANCED_TEMPORAL_INPUT_ROOT
-            if args.configuration == "balanced"
-            else IMBALANCED_TEMPORAL_INPUT_ROOT
-        )
-        args.input_root_map = [
-            f"fixation={FIXATION_INPUT_ROOT}",
-            f"temporal={temporal_root}",
-        ]
-    if args.output_dir is None:
-        args.output_dir = OUTPUT_DIRS[args.configuration]
-
-    models, seeds, combinations = resolve_selection(config, args)
-    validate_config(config, models, seeds, combinations)
-    required_components = sorted(
-        {component for members in combinations.values() for component in members}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--validate-only", action="store_true",
+                        help="Check the inputs without writing fusion results.")
+    args = parser.parse_args()
+    run_from_input_root(
+        INPUT_ROOT.resolve(),
+        OUTPUT_ROOT.resolve(),
+        sampling_condition=SAMPLING_CONDITION,
+        validate_only=args.validate_only,
     )
 
-    input_roots, component_roots = resolve_input_roots(config, args)
 
-    output_dir = args.output_dir.resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    loaded, validation_rows = load_all_predictions(
-        input_roots=input_roots,
-        component_roots=component_roots,
-        config=config,
-        models=models,
-        seeds=seeds,
-        components=required_components,
-    )
-    write_validation_report(
-        output_path=output_dir / "validation_report.json",
-        config_path=config_report_path,
-        analysis_name=config.get("analysis_name", "selected single-task models"),
-        input_roots=input_roots,
-        component_roots=component_roots,
-        validation_rows=validation_rows,
-    )
-
-    if args.validate_only:
-        print(
-            f"Validation completed: {len(validation_rows)} runs are valid. "
-            "No fusion results were generated."
-        )
-        return
-
-    predictions, seed_metrics, summary = perform_fusion(
-        loaded=loaded,
-        config=config,
-        models=models,
-        seeds=seeds,
-        combinations=combinations,
-    )
+def save_fusion_outputs(output_dir, config, predictions, seed_metrics, summary):
     predictions.to_csv(
         output_dir / "subject_level_fusion_predictions.csv",
         index=False,

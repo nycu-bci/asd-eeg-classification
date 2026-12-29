@@ -10,7 +10,7 @@ import pipeline.run_pipeline as pipeline_runner
 
 # Recursively scan this directory for config/pipeline_config.json files.
 SCAN_ROOT = Path(
-    r'/mnt/home/2024/poshiang/ASD_v1/output/multi_task_sliding_1_0p2_imbalanced'
+    r'/mnt/home/2024/poshiang/ASD_handover/output/single_task_sliding_1_0p2/911/20261228_200607_dance_exe_ch14_win1-step0p2_seed911'
 )
 
 MODEL_NAMES = [
@@ -19,7 +19,7 @@ MODEL_NAMES = [
     # 'Conformer',
     # 'CTNet',
     # 'EEGITNet',
-    # 'EEGNet',
+    'EEGNet',
     # 'EEGNeX',
     # 'EEGTCNet',
     # 'FBCNet',
