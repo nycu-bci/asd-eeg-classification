@@ -11,17 +11,12 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from analysis.compare_test_results import (
+    LEVEL_SHEETS,
     METRIC_COLUMNS,
     load_item_context,
     load_item_metrics,
 )
 
-
-LEVEL_SHEETS = {
-    'segment': 'Segment',
-    'trial': 'Trial',
-    'subject': 'Subject',
-}
 
 SEED_RESULT_COLUMNS = [
     'run_name',
@@ -220,6 +215,8 @@ def save_seed_comparison(output_dir, metrics_df, run_check_df):
     with pd.ExcelWriter(metrics_path, engine='openpyxl') as writer:
         for level, sheet_prefix in LEVEL_SHEETS.items():
             seed_table = build_seed_table(metrics_df, level)
+            if level == 'subject_equal_context' and seed_table.empty:
+                continue
             mean_std_table = build_mean_std_table(seed_table)
             seed_table.to_excel(writer, sheet_name=f'{sheet_prefix}_Seed_Results', index=False)
             mean_std_table.to_excel(writer, sheet_name=f'{sheet_prefix}_Mean_Std', index=False)
